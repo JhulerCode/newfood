@@ -404,14 +404,20 @@ export default {
             this.focusCodigoBarra()
         },
         showPrecio(item) {
-            if (item.variant_price !== null && item.variant_price !== undefined) {
-                return item.precio_venta
+            const numeroDiaSemana = dayjs().day()
+            const promocion_hoy = (item.precios_semana || []).find(
+                (a) => a.id == numeroDiaSemana,
+            )
+
+            if (
+                promocion_hoy?.pu !== null &&
+                promocion_hoy?.pu !== undefined &&
+                promocion_hoy?.pu !== ''
+            ) {
+                return promocion_hoy.pu
             }
 
-            const numeroDiaSemana = dayjs().day()
-            const promocion_hoy = (item.precios_semana || []).find((a) => a.id == numeroDiaSemana)
-
-            return promocion_hoy?.pu ? promocion_hoy.pu : item.precio_venta
+            return item.precio_venta
         },
         getSucursalArticulo(item) {
             if (Array.isArray(item.sucursal_articulos)) return item.sucursal_articulos[0] || {}

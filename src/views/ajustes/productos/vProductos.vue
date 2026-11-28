@@ -292,6 +292,7 @@ export default {
                 icon: 'fa-solid fa-tags',
                 action: 'openPreciosSemana',
                 permiso: 'vProductos:editar',
+                ocultar: { has_variants: true },
             },
             {
                 label: 'Sucursales',

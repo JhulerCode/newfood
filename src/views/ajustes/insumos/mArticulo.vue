@@ -171,6 +171,19 @@
                             />
 
                             <JdButton
+                                v-if="
+                                    articulo.tipo == 2 &&
+                                    isPersistedVariant(variant) &&
+                                    useAuth.verifyPermiso('vProductos:editar')
+                                "
+                                :small="true"
+                                tipo="2"
+                                icon="fa-solid fa-calendar-days"
+                                title="Precios por día"
+                                @click="openVariantWeeklyPrices(variant)"
+                            />
+
+                            <JdButton
                                 v-if="!isOriginalVariant(variant, index)"
                                 :small="true"
                                 tipo="2"
@@ -206,6 +219,7 @@
         v-if="useModals.show.mArticuloCategoria"
     />
     <mArticuloReceta v-if="useModals.show.mArticuloReceta" />
+    <mVariantPreciosSemana v-if="useModals.show.mVariantPreciosSemana" />
 </template>
 
 <script>
@@ -213,6 +227,7 @@ import { JdModal, JdInput, JdSelect, JdSwitch, JdInputFile, JdButton } from '@jh
 
 import mArticuloCategoria from '@/views/ajustes/categorias/mArticuloCategoria.vue'
 import mArticuloReceta from '@/views/ajustes/productos/mArticuloReceta.vue'
+import mVariantPreciosSemana from '@/views/ajustes/productos/mVariantPreciosSemana.vue'
 
 import { useAuth } from '@/pinia/auth'
 import { useModals } from '@/pinia/modals'
@@ -232,6 +247,7 @@ export default {
         JdButton,
         mArticuloCategoria,
         mArticuloReceta,
+        mVariantPreciosSemana,
     },
     data: () => ({
         useAuth: useAuth(),
@@ -333,6 +349,7 @@ export default {
                 sku: null,
                 codigo_barras: null,
                 price: null,
+                precios_semana: null,
                 activo: true,
             }
         },
@@ -416,6 +433,20 @@ export default {
                 `Receta - ${variantName}`,
                 null,
                 send,
+            )
+        },
+        openVariantWeeklyPrices(variant) {
+            if (!this.isPersistedVariant(variant)) return
+
+            const name = variant.nombre
+                ? `${this.articulo.nombre} / ${variant.nombre}`
+                : this.articulo.nombre
+
+            this.useModals.setModal(
+                'mVariantPreciosSemana',
+                `Precios por día - ${name}`,
+                2,
+                { variant, articulo: this.articulo },
             )
         },
         openVariantBranches(variant) {
