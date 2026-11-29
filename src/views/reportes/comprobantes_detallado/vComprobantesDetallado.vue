@@ -114,7 +114,7 @@ export default {
             {
                 id: 'articulo1.nombre',
                 title: 'Producto',
-                prop: 'articulo1.nombre',
+                prop: 'producto_nombre',
                 type: 'text',
                 width: '20rem',
                 show: true,
@@ -186,6 +186,12 @@ export default {
             this.loadComprobantes()
     },
     methods: {
+        nombreProducto(item) {
+            const articulo = item.articulo1?.nombre || ''
+            const variante = item.articulo_variant1?.nombre
+
+            return variante ? `${articulo} ${variante}` : articulo
+        },
         initFiltros() {
             this.columns[0].op = 'Está dentro de'
             this.columns[0].val = dayjs().startOf('month').format('YYYY-MM-DD')
@@ -196,7 +202,7 @@ export default {
                 fltr: {
                     sucursal: { op: 'Es', val: this.useAuth.sucursal.id },
                 },
-                incl: ['comprobante1', 'articulo1'],
+                incl: ['comprobante1', 'articulo1', 'articulo_variant1'],
                 iccl: {
                     comprobante1: {
                         incl: ['doc_tipo1']
@@ -217,7 +223,10 @@ export default {
 
             if (res.code != 0) return
 
-            this.vista.comprobantes = res.data
+            this.vista.comprobantes = res.data.map((a) => ({
+                ...a,
+                producto_nombre: this.nombreProducto(a),
+            }))
         },
 
         async openConfigFiltros() {

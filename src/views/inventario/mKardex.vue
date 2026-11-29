@@ -6,7 +6,7 @@
             <div>
                 <p>
                     <small>Stock:</small>
-                    {{ redondear(modal.stock) }}
+                    {{ redondear(modal.stock, 6) }}
                 </p>
 
                 <!-- <p>
@@ -34,6 +34,10 @@
                 <template v-if="item.comprobante1">
                     {{ item.comprobante1?.serie_correlativo }}
                 </template>
+            </template>
+
+            <template v-slot:cCantidad="{ item }">
+                {{ redondear(item.cantidad, 6) }}
             </template>
         </JdTable>
     </JdModal>
@@ -91,9 +95,9 @@ export default {
             {
                 id: 'cantidad',
                 title: 'Cantidad',
-                format: 'decimal',
+                slot: 'cCantidad',
                 toRight: true,
-                width: '8rem',
+                width: '10rem',
                 show: true,
             },
             {
