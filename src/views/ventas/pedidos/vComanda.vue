@@ -972,7 +972,7 @@ export default {
                 overflow-x: hidden;
 
                 .articulo-foto {
-                    height: 7rem;
+                    height: 4.5rem;
                     overflow: hidden;
                     display: flex;
                     justify-content: center;
@@ -987,8 +987,8 @@ export default {
 
                 .articulo-name {
                     font-size: 1.1rem;
-                    height: 3rem;
-                    padding: 0rem 0.3rem 0.3rem 0.3rem;
+                    height: 5.5rem;
+                    padding: 0.4rem 0.3rem 0.3rem 0.3rem;
                 }
 
                 .articulo-precio {
