@@ -302,7 +302,7 @@ export default {
         comboComponentName(item) {
             const articleName = item.articulo1?.nombre || ''
             const variantName = item.articulo_variant1?.nombre
-            return variantName ? `${articleName} / ${variantName}` : articleName
+            return variantName ? `${articleName} ${variantName}` : articleName
         },
 
         async loadCategorias() {

@@ -228,7 +228,7 @@ export default {
         componentName(item) {
             const articleName = item.articulo1?.nombre || item.articulo_nombre || ''
             const variantName = item.articulo_variant1?.nombre || item.variant_nombre
-            return variantName ? `${articleName} / ${variantName}` : articleName
+            return variantName ? `${articleName} ${variantName}` : articleName
         },
         async modificar(item) {
             this.useAuth.setLoading(true, 'Modificando...')

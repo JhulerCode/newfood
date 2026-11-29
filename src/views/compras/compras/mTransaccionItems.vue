@@ -321,7 +321,7 @@ export default {
                     id: variant.id,
                     articulo: item.id,
                     articulo_variant: variant.id,
-                    nombre: variant.nombre ? `${item.nombre} / ${variant.nombre}` : item.nombre,
+                    nombre: variant.nombre ? `${item.nombre} ${variant.nombre}` : item.nombre,
                     articulo_nombre: item.nombre,
                     variant_nombre: variant.nombre,
                     unidad: item.unidad,
@@ -336,7 +336,7 @@ export default {
         variantDisplayName(item) {
             const base = item.articulo1?.nombre || ''
             const variant = item.articulo_variant1?.nombre
-            return variant ? `${base} / ${variant}` : base
+            return variant ? `${base} ${variant}` : base
         },
 
         calcularUno(item) {

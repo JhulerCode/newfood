@@ -425,7 +425,7 @@ export default {
                 articulo_principal_variant: variant.id,
             }
             const variantName = variant.nombre
-                ? `${this.articulo.nombre} / ${variant.nombre}`
+                ? `${this.articulo.nombre} ${variant.nombre}`
                 : this.articulo.nombre
 
             this.useModals.setModal(
@@ -439,7 +439,7 @@ export default {
             if (!this.isPersistedVariant(variant)) return
 
             const name = variant.nombre
-                ? `${this.articulo.nombre} / ${variant.nombre}`
+                ? `${this.articulo.nombre} ${variant.nombre}`
                 : this.articulo.nombre
 
             this.useModals.setModal(

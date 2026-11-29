@@ -51,7 +51,17 @@
                 :rowOptions="tableRowOptions"
                 @rowOptionSelected="runMethod"
                 ref="jdtable"
-            />
+            >
+                <template v-slot:cActivo="{ item }">
+                    <div
+                        class="estado"
+                        :class="item.activo ? 'si' : 'no'"
+                        v-if="item.has_variants != true"
+                    >
+                        {{ item.activo1?.nombre }}
+                    </div>
+                </template>
+            </JdTable>
         </div>
     </div>
 
@@ -179,18 +189,18 @@ export default {
                 seek: false,
                 sort: false,
             },
-            // {
-            //     id: 'activo',
-            //     title: 'Estado',
-            //     prop: 'activo1.nombre',
-            //     type: 'select',
-            //     editable: true,
-            //     format: 'yesno',
-            //     width: '8rem',
-            //     show: true,
-            //     seek: false,
-            //     sort: true,
-            // },
+            {
+                id: 'activo',
+                title: 'Estado',
+                prop: 'activo1.nombre',
+                type: 'select',
+                format: 'yesno',
+                width: '8rem',
+                show: true,
+                seek: false,
+                sort: true,
+                slot: 'cActivo',
+            },
             {
                 id: 'categoria',
                 title: 'Categoría',
@@ -638,4 +648,19 @@ export default {
 }
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.estado {
+    padding: 0.1rem 0.5rem;
+    width: fit-content;
+    border-radius: 0.3rem;
+    font-size: 0.8rem;
+
+    &.si {
+        border: solid 1px var(--verde);
+    }
+
+    &.no {
+        border: solid 1px var(--rojo);
+    }
+}
+</style>
