@@ -189,7 +189,7 @@
                                 icon="fa-regular fa-handshake"
                                 :small="true"
                                 tipo="2"
-                                :title="item.cortesia ? 'Quitar cortesia' : 'Cortesia'"
+                                :title="esCortesia(item) ? 'Quitar cortesia' : 'Cortesia'"
                                 @click="setCortesia(item)"
                             />
 
@@ -203,13 +203,7 @@
                         </template>
 
                         <template v-slot:colDescuento="{ item }">
-                            <template
-                                v-if="
-                                    item.cortesia ||
-                                    codigosAfectacionGratuitas.includes(item.igv_afectacion)
-                                "
-                                >CORTESÍA</template
-                            >
+                            <template v-if="esCortesia(item)">CORTESÍA</template>
                             <div class="item_descuento" v-else>
                                 <JdSelect
                                     v-model="item.descuento_tipo"
@@ -408,6 +402,18 @@ export default {
             '36',
             '37', // Inafecto – Retiro por... o Transferencia gratuita
         ],
+
+        // Catálogo 07 SUNAT: afectación onerosa -> afectación gratuita (cortesía/bonificación)
+        cortesiaAfectaciones: {
+            10: '15', // Gravado - Operación Onerosa -> Gravado - Bonificaciones
+            20: '21', // Exonerado - Operación Onerosa -> Exonerado - Transferencia gratuita
+            30: '31', // Inafecto - Operación Onerosa -> Inafecto - Retiro por Bonificación
+        },
+        cortesiaAfectacionesBase: {
+            15: '10',
+            21: '20',
+            31: '30',
+        },
     }),
     computed: {
         atencion() {
@@ -793,6 +799,9 @@ export default {
             }
         },
         calculateInvoiceTotals() {
+            // Guarda: las cortesías (operaciones gratuitas) no llevan descuento
+            this.normalizarDescuentos()
+
             // --- Procesamiento de ítems y acumulación de totales ---
             let rawTotalGravadoItems = 0
             let rawTotalExoneradoItems = 0
@@ -892,6 +901,23 @@ export default {
             this.calcularPorPagar()
         },
 
+        esCortesia(item) {
+            return (
+                item.cortesia === true ||
+                this.codigosAfectacionGratuitas.includes(String(item.igv_afectacion))
+            )
+        },
+        normalizarDescuentos() {
+            // Guarda: si el ítem es cortesía (gratuito), descuento_tipo y
+            // descuento_valor deben quedar en null.
+            for (const item of this.vista.comprobante?.comprobante_items || []) {
+                if (this.esCortesia(item)) {
+                    item.cortesia = true
+                    item.descuento_tipo = null
+                    item.descuento_valor = null
+                }
+            }
+        },
         setDescuentoTipo(item) {
             item.descuento_valor = null
             // item.descuento_base = null
@@ -902,15 +928,25 @@ export default {
             // this.sumarUno(item)
         },
         setDescuentoValor(item) {
-            if (item.descuento_tipo == 1) {
-                if (item.descuento_valor > item.pu * item.cantidad) {
-                    jmsg('warning', 'El descuento no puede ser mayor al importe')
-                    item.descuento_valor = null
-                }
-            } else if (item.descuento_tipo == 2) {
-                if (item.descuento_valor > 100) {
-                    jmsg('warning', 'El descuento no puede ser mayor a 100%')
-                    item.descuento_valor = null
+            const valor = Number(item.descuento_valor)
+
+            if (item.descuento_valor !== null && item.descuento_valor !== '' && valor > 0) {
+                if (item.descuento_tipo == 1) {
+                    // No se permite descontar el importe total de la fila
+                    const importeFila = Number(item.pu) * Number(item.cantidad)
+                    if (valor >= importeFila) {
+                        jmsg(
+                            'warning',
+                            'El descuento no puede ser igual o mayor al importe de la fila',
+                        )
+                        item.descuento_valor = null
+                    }
+                } else if (item.descuento_tipo == 2) {
+                    // No se permite descontar el 100% de la fila
+                    if (valor >= 100) {
+                        jmsg('warning', 'El descuento no puede ser igual o mayor al 100%')
+                        item.descuento_valor = null
+                    }
                 }
             }
 
@@ -923,16 +959,35 @@ export default {
             const items = this.vista.comprobante.comprobante_items
             const realItem = items[item.i] || item
 
-            if (realItem.cortesia) {
-                // Quitar cortesía: se limpia el descuento aplicado
+            if (this.esCortesia(realItem)) {
+                const afectacionActual = String(realItem.igv_afectacion)
+
+                // Quitar cortesía: restaurar la afectación original del producto
                 realItem.cortesia = false
+                realItem.igv_afectacion =
+                    realItem.igv_afectacion_base ||
+                    this.cortesiaAfectacionesBase[afectacionActual] ||
+                    realItem.igv_afectacion
+                delete realItem.igv_afectacion_base
                 realItem.descuento_tipo = null
                 realItem.descuento_valor = null
             } else {
-                // Aplicar cortesía: descuento del 100% sin cambiar la afectación del IGV
+                // Aplicar cortesía: la operación pasa a ser gratuita.
+                // SUNAT no admite un descuento del 100%; la entrega gratuita se
+                // informa con el código de bonificación/retiro del Catálogo 07.
+                const afectacionBase = String(realItem.igv_afectacion)
+                const afectacionCortesia = this.cortesiaAfectaciones[afectacionBase]
+
+                if (!afectacionCortesia) {
+                    jmsg('warning', 'La afectación del producto no permite aplicar cortesía')
+                    return
+                }
+
                 realItem.cortesia = true
-                realItem.descuento_tipo = 2
-                realItem.descuento_valor = 100
+                realItem.igv_afectacion_base = afectacionBase
+                realItem.igv_afectacion = afectacionCortesia
+                realItem.descuento_tipo = null
+                realItem.descuento_valor = null
             }
 
             this.calculateInvoiceTotals()
@@ -1039,6 +1094,9 @@ export default {
                 return true
             }
 
+            // Guarda: las cortesías (operaciones gratuitas) no llevan descuento
+            this.normalizarDescuentos()
+
             for (const a of this.vista.comprobante.comprobante_items) {
                 const props1 = [
                     'articulo',
@@ -1058,6 +1116,24 @@ export default {
                 if (a.cantidad < 1) {
                     jmsg('warning', 'Lo cantidad en cada articulo no puede ser menor a 1')
                     return true
+                }
+
+                if (!this.esCortesia(a) && Number(a.descuento_valor) > 0) {
+                    if (a.descuento_tipo == 1) {
+                        const importeFila = Number(a.pu) * Number(a.cantidad)
+                        if (Number(a.descuento_valor) >= importeFila) {
+                            jmsg(
+                                'warning',
+                                'El descuento no puede ser igual o mayor al importe de la fila',
+                            )
+                            return true
+                        }
+                    } else if (a.descuento_tipo == 2) {
+                        if (Number(a.descuento_valor) >= 100) {
+                            jmsg('warning', 'El descuento no puede ser igual o mayor al 100%')
+                            return true
+                        }
+                    }
                 }
             }
 
