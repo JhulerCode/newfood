@@ -343,6 +343,7 @@ export default {
             this.calcularTotales()
         },
         mostrarDescuento(item) {
+            if (item.cortesia) return 'CORTESÍA'
             if (!Number(item.descuento_valor)) return '-'
 
             return item.descuento_tipo == 1

@@ -204,7 +204,10 @@
 
                         <template v-slot:colDescuento="{ item }">
                             <template
-                                v-if="codigosAfectacionGratuitas.includes(item.igv_afectacion)"
+                                v-if="
+                                    item.cortesia ||
+                                    codigosAfectacionGratuitas.includes(item.igv_afectacion)
+                                "
                                 >CORTESÍA</template
                             >
                             <div class="item_descuento" v-else>
@@ -915,29 +918,22 @@ export default {
             // this.sumarUno(item)
         },
         setCortesia(item) {
-            const i = this.vista.comprobante.comprobante_items.findIndex(
-                (a) =>
-                    (a.articulo_variant || a.articulo) == (item.articulo_variant || item.articulo),
-            )
+            // El slot cAction de JdTable entrega una copia del item, por eso
+            // se obtiene el item real del comprobante antes de modificarlo.
+            const items = this.vista.comprobante.comprobante_items
+            const realItem = items[item.i] || item
 
-            const afectacionMap = {
-                10: '12',
-                12: '10',
-                20: '21',
-                21: '20',
-                30: '37',
-                37: '30',
+            if (realItem.cortesia) {
+                // Quitar cortesía: se limpia el descuento aplicado
+                realItem.cortesia = false
+                realItem.descuento_tipo = null
+                realItem.descuento_valor = null
+            } else {
+                // Aplicar cortesía: descuento del 100% sin cambiar la afectación del IGV
+                realItem.cortesia = true
+                realItem.descuento_tipo = 2
+                realItem.descuento_valor = 100
             }
-
-            const newAfectacion = afectacionMap[item.igv_afectacion]
-            this.vista.comprobante.comprobante_items[i].igv_afectacion = newAfectacion
-
-            this.vista.comprobante.comprobante_items[i].descuento_tipo = null
-            this.vista.comprobante.comprobante_items[i].descuento_valor = null
-            // this.vista.comprobante.comprobante_items[i].descuento_base = null
-            // this.vista.comprobante.comprobante_items[i].descuento_factor = null
-            // this.vista.comprobante.comprobante_items[i].descuento_total = null
-            // this.vista.comprobante.comprobante_items[i].descuento_vu = null
 
             this.calculateInvoiceTotals()
         },
