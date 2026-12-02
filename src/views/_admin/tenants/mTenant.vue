@@ -29,11 +29,11 @@
                     :disabled="is_readonly"
                 />
                 <JdInput label="Ubigeo" v-model="empresa.ubigeo" :disabled="is_readonly" />
-                <JdInput
+                <JdSelect
                     label="IGV (%)"
-                    type="number"
                     v-model="empresa.igv_porcentaje"
-                    :disabled="is_readonly"
+                    :lista="igv_opciones"
+                    :disabled="is_readonly && !can_edit_igv"
                 />
                 <JdInput
                     label="Usuario SOL"
@@ -73,7 +73,7 @@
 </template>
 
 <script>
-import { JdModal, JdInput, JdSwitch } from '@jhuler/components'
+import { JdModal, JdInput, JdSelect, JdSwitch } from '@jhuler/components'
 
 import { useAuth } from '@/pinia/auth'
 import { useModals } from '@/pinia/modals'
@@ -88,6 +88,7 @@ export default {
     components: {
         JdModal,
         JdInput,
+        JdSelect,
         JdSwitch,
     },
     data: () => ({
@@ -99,9 +100,20 @@ export default {
         empresa: {},
         features_opciones: empresa_features,
 
+        igv_opciones: [
+            { id: 18, nombre: '18%' },
+            { id: 10.5, nombre: '10.5%' },
+        ],
+
         buttons: [
             { text: 'Grabar', action: 'crear', spin: false, permiso: 'vTenants:crear' },
             { text: 'Actualizar', action: 'modificar', spin: false, permiso: 'vTenants:editar' },
+            {
+                text: 'Guardar IGV',
+                action: 'guardarIgv',
+                spin: false,
+                permiso: 'vTenants:editar',
+            },
         ],
     }),
     computed: {
@@ -110,6 +122,9 @@ export default {
         },
         can_edit_features() {
             return this.useAuth.verifyPermiso('vTenantFeatures:editar', 'vTenants:editar')
+        },
+        can_edit_igv() {
+            return this.useAuth.verifyPermiso('vTenants:editar')
         },
     },
     created() {
@@ -125,13 +140,21 @@ export default {
                 this.buttons[0].show = true
             } else if (this.modal.mode == 2) {
                 this.buttons[1].show = true
+            } else if (this.modal.mode == 3 && this.can_edit_igv) {
+                this.buttons[2].show = true
             }
         },
         shapeFeatures() {
             this.empresa.features = normalizeFeatures(this.empresa.features)
         },
         checkDatos() {
-            const props = ['ruc', 'razon_social', 'nombre_comercial', 'subdominio']
+            const props = [
+                'ruc',
+                'razon_social',
+                'nombre_comercial',
+                'subdominio',
+                'igv_porcentaje',
+            ]
 
             if (incompleteData(this.empresa, props)) {
                 jmsg('warning', 'Ingrese los datos necesarios')
@@ -162,6 +185,24 @@ export default {
 
             this.useAuth.setLoading(true, 'Actualizando...')
             const res = await patch(urls.empresas, this.empresa)
+            this.useAuth.setLoading(false)
+
+            if (res.code != 0) return
+
+            this.useVistas.updateItem('vTenants', 'tenantes', res.data)
+            this.useModals.show.mTenant = false
+        },
+        async guardarIgv() {
+            if (!this.empresa.igv_porcentaje) {
+                jmsg('warning', 'Seleccione el IGV')
+                return
+            }
+
+            this.useAuth.setLoading(true, 'Actualizando...')
+            const res = await patch(urls.empresas, {
+                id: this.empresa.id,
+                igv_porcentaje: this.empresa.igv_porcentaje,
+            })
             this.useAuth.setLoading(false)
 
             if (res.code != 0) return

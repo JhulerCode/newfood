@@ -92,13 +92,14 @@
                     style="grid-column: 1/4"
                 /> -->
 
+                <!-- El IGV se configura desde el panel de administración -->
                 <JdInput
                     label="Impuesto (%)"
                     :nec="true"
                     type="number"
                     v-model="vista.empresa.igv_porcentaje"
                     style="grid-column: 1/4"
-                    :disabled="!vista.is_editing"
+                    :disabled="true"
                 />
             </div>
 
@@ -215,7 +216,6 @@ export default {
 
                 'domicilio_fiscal',
                 'ubigeo',
-                'igv_porcentaje',
 
                 'telefono',
                 'correo',
