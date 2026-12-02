@@ -371,6 +371,7 @@ export default {
             this.vista.qry.cols.push('caja_apertura', 'empresa_datos', 'cliente_datos')
             if (this.vista.incluir_detalle) {
                 this.vista.qry.incl.push('comprobante_items')
+                this.vista.qry.iccl.comprobante_items = { cols: ['igv_afectacion'] }
             }
             if (!this.vista.sucursal_todos) {
                 this.vista.qry.fltr.sucursal = { op: 'Es', val: this.useAuth.sucursal.id }
