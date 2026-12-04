@@ -147,15 +147,31 @@ export default {
     async created() {
         this.vista = this.useVistas.vCajaPedidos
         this.useAuth.setColumns(this.tableName, this.columns)
-
-        if (this.vista.loaded) return
+        this.vista.loadPedidos = this.loadPedidos
 
         if (this.useAuth.verifyPermiso('vCajaPedidos:listar')) {
             this.loadPedidos()
         }
+
+        this.handleVisibilityChange = () => {
+            if (document.visibilityState == 'visible' && this.useAuth.verifyPermiso('vCajaPedidos:listar')) {
+                this.loadPedidos(true)
+            }
+        }
+        document.addEventListener('visibilitychange', this.handleVisibilityChange)
+
+        this.handleOnline = () => {
+            if (this.useAuth.verifyPermiso('vCajaPedidos:listar')) this.loadPedidos(true)
+        }
+        window.addEventListener('online', this.handleOnline)
+    },
+    beforeUnmount() {
+        if (this.handleVisibilityChange)
+            document.removeEventListener('visibilitychange', this.handleVisibilityChange)
+        if (this.handleOnline) window.removeEventListener('online', this.handleOnline)
     },
     methods: {
-        async loadCajaApertura() {
+        async loadCajaApertura(silent = false) {
             const qry = {
                 fltr: {
                     estado: { op: 'Es', val: '1' },
@@ -164,9 +180,9 @@ export default {
                 cols: ['fecha_apertura', 'monto_apertura'],
             }
 
-            this.useAuth.setLoading(true, 'Cargando...')
+            if (!silent) this.useAuth.setLoading(true, 'Cargando...')
             const res = await get(`${urls.caja_aperturas}?qry=${JSON.stringify(qry)}`)
-            this.useAuth.setLoading(false)
+            if (!silent) this.useAuth.setLoading(false)
 
             if (res.code != 0) return
             this.vista.caja_apertura = res.data[0] || null
@@ -189,8 +205,8 @@ export default {
             this.useAuth.updateQuery(this.columns, this.vista.qry)
             this.vista.qry.cols.push('tipo', 'caja_apertura')
         },
-        async loadPedidos() {
-            await this.loadCajaApertura()
+        async loadPedidos(silent = false) {
+            await this.loadCajaApertura(silent)
             if (!this.vista.caja_apertura) {
                 this.vista.transacciones = []
                 this.vista.loaded = true
@@ -198,10 +214,12 @@ export default {
             }
 
             this.setQuery()
-            this.vista.transacciones = []
-            this.useAuth.setLoading(true, 'Cargando...')
+            if (!silent) {
+                this.vista.transacciones = []
+                this.useAuth.setLoading(true, 'Cargando...')
+            }
             const res = await get(`${urls.transacciones}?qry=${JSON.stringify(this.vista.qry)}`)
-            this.useAuth.setLoading(false)
+            if (!silent) this.useAuth.setLoading(false)
             this.vista.loaded = true
 
             if (res.code != 0) return

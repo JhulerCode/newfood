@@ -20,6 +20,7 @@ export const useAuth = defineStore('auth', {
     state: () => ({
         usuario: {},
         socket: null,
+        socketListening: false,
         empresa: {},
         sucursal: {},
         app_version: '1.8.1',
@@ -183,6 +184,18 @@ export const useAuth = defineStore('auth', {
                 })
 
                 this.listenSocket()
+
+                // Recargar pedidos al reconectar para recuperar eventos que se hayan perdido
+                const vistas = useVistas()
+                const vPedidos = vistas.vPedidos
+                if (vistas.show.vPedidos && vPedidos?.loaded && vPedidos?.loadSalones) {
+                    vPedidos.loadSalones()
+                }
+
+                const vCajaPedidos = vistas.vCajaPedidos
+                if (vistas.show.vCajaPedidos && vCajaPedidos?.loaded && vCajaPedidos?.loadPedidos) {
+                    vCajaPedidos.loadPedidos(true)
+                }
             })
 
             this.socket.on('disconnect', (reason) => {
@@ -190,6 +203,22 @@ export const useAuth = defineStore('auth', {
             })
         },
         listenSocket() {
+            if (this.socketListening) return
+            this.socketListening = true
+
+            let syncCajaTimeout = null
+
+            const syncCajaPedidos = () => {
+                const vistas = useVistas()
+                if (!vistas.show.vCajaPedidos) return
+
+                clearTimeout(syncCajaTimeout)
+                syncCajaTimeout = setTimeout(() => {
+                    const vista = useVistas().vCajaPedidos
+                    if (vista?.loaded && vista?.loadPedidos) vista.loadPedidos(true)
+                }, 300)
+            }
+
             // --- empresa --- //
             this.socket.on('empresa-updated', (data) => {
                 // console.log(data)
@@ -208,6 +237,7 @@ export const useAuth = defineStore('auth', {
                 useVistas().vPedidos?.setIntervalTimeAgo()
                 useVistas().vPedidos?.calculatePendientes()
                 if (data.venta_canal == 1) useVistas().vPedidos?.setMesasPedidos()
+                syncCajaPedidos()
             })
 
             this.socket.on('vComanda:editar', (data) => {
@@ -215,16 +245,19 @@ export const useAuth = defineStore('auth', {
                 useVistas().vPedidos?.setIntervalTimeAgo()
                 useVistas().vPedidos?.calculatePendientes()
                 if (data.venta_canal == 1) useVistas().vPedidos?.setMesasPedidos()
+                syncCajaPedidos()
             })
 
             this.socket.on('vComanda:addProductos', (data) => {
                 useVistas().updateItem('vPedidos', 'pedidos', data)
                 useVistas().vPedidos?.setIntervalTimeAgo()
+                syncCajaPedidos()
             })
 
             this.socket.on('mPedidoDetalles:modificar', (data) => {
                 useVistas().updateItem('vPedidos', 'pedidos', data)
                 useVistas().vPedidos?.setIntervalTimeAgo()
+                syncCajaPedidos()
             })
 
             this.socket.on('vPedidos:eliminar', (data) => {
@@ -232,6 +265,7 @@ export const useAuth = defineStore('auth', {
                 useVistas().vPedidos?.setIntervalTimeAgo()
                 useVistas().vPedidos?.calculatePendientes()
                 if (data.venta_canal == 1) useVistas().vPedidos?.setMesasPedidos()
+                syncCajaPedidos()
             })
 
             this.socket.on('vPedidos:anular', (data) => {
@@ -239,12 +273,15 @@ export const useAuth = defineStore('auth', {
                 useVistas().vPedidos?.setIntervalTimeAgo()
                 useVistas().vPedidos?.calculatePendientes()
                 if (data.venta_canal == 1) useVistas().vPedidos?.setMesasPedidos()
+                syncCajaPedidos()
             })
 
             this.socket.on('vPedidos:entregar', (data) => {
                 useVistas().updateItem('vPedidos', 'pedidos', data)
                 useVistas().vPedidos?.setIntervalTimeAgo()
                 useVistas().vPedidos?.calculatePendientes()
+                if (data.venta_canal == 1) useVistas().vPedidos?.setMesasPedidos()
+                syncCajaPedidos()
             })
 
             this.socket.on('vPedidos:entregarBulk', (data) => {
@@ -252,16 +289,20 @@ export const useAuth = defineStore('auth', {
                     (a) => !data.includes(a.id),
                 )
                 useVistas().vPedidos?.calculatePendientes()
+                useVistas().vPedidos?.setMesasPedidos()
+                syncCajaPedidos()
             })
 
             this.socket.on('mCambiarMesa:cambiar', (data) => {
                 useVistas().updateItem('vPedidos', 'pedidos', data)
                 useVistas().vPedidos?.setIntervalTimeAgo()
                 useVistas().vPedidos?.setMesasPedidos()
+                syncCajaPedidos()
             })
 
             this.socket.on('mMesasUnir:unir', () => {
                 useVistas().vPedidos?.loadSalones()
+                syncCajaPedidos()
             })
 
             this.socket.on('vEmitirComprobante:grabar', (data) => {
@@ -270,6 +311,7 @@ export const useAuth = defineStore('auth', {
                 useVistas().vPedidos?.calculatePendientes()
                 // console.log(data.venta_canal)
                 if (data.venta_canal == 1) useVistas().vPedidos?.setMesasPedidos()
+                syncCajaPedidos()
             })
 
             this.socket.on('printer_agent_socket_not_found', () => {
@@ -330,6 +372,7 @@ export const useAuth = defineStore('auth', {
 
                 // Limpia la referencia
                 this.socket = null
+                this.socketListening = false
 
                 console.log('🔌 Socket desconectado y limpiado completamente')
             }

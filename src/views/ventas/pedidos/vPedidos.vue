@@ -172,7 +172,7 @@ import { useAuth } from '@/pinia/auth'
 import { useVistas } from '@/pinia/vistas'
 
 import { urls, get, patch, post, delet } from '@/utils/crud'
-import { jqst } from '@/utils/swal'
+import { jqst, jmsg } from '@/utils/swal'
 
 import dayjs from 'dayjs'
 
@@ -396,20 +396,37 @@ export default {
         this.vista.setMesasPedidos = this.setMesasPedidos
         this.vista.calculatePendientes = this.calculatePendientes
         this.vista.loadSalones = this.loadSalones
+        this.vista.loadPedidos = this.loadPedidos
 
         if (this.vista.pedidos) this.setIntervalTimeAgo()
 
-        if (this.vista.loaded) return
+        if (!this.vista.loaded) {
+            this.vista.mesaPendientes = 0
+            this.vista.llevarPendientes = 0
+            this.vista.deliveryPendientes = 0
+            this.vista.venta_canal = 1
+        }
 
-        this.vista.mesaPendientes = 0
-        this.vista.llevarPendientes = 0
-        this.vista.deliveryPendientes = 0
-        this.vista.venta_canal = 1
-
+        // Recargar siempre al abrir la vista para recuperar eventos de socket perdidos
         if (this.useAuth.verifyPermiso('vPedidos:listar') == true) this.loadSalones()
+
+        this.handleVisibilityChange = () => {
+            if (document.visibilityState == 'visible' && this.useAuth.verifyPermiso('vPedidos:listar')) {
+                this.loadSalones()
+            }
+        }
+        document.addEventListener('visibilitychange', this.handleVisibilityChange)
+
+        this.handleOnline = () => {
+            if (this.useAuth.verifyPermiso('vPedidos:listar')) this.loadSalones()
+        }
+        window.addEventListener('online', this.handleOnline)
     },
     beforeUnmount() {
         clearInterval(this.vista.intervalAgo)
+        if (this.handleVisibilityChange)
+            document.removeEventListener('visibilitychange', this.handleVisibilityChange)
+        if (this.handleOnline) window.removeEventListener('online', this.handleOnline)
     },
     methods: {
         setQuery() {
@@ -429,6 +446,7 @@ export default {
                 'createdAt',
                 'venta_entregado',
                 'venta_canal',
+                'venta_mesa',
 
                 'socio',
                 'observacion',
@@ -437,22 +455,19 @@ export default {
                 'venta_pago_con',
             )
 
-            if (this.vista.venta_canal == 1) {
-                this.vista.qry.cols.push('venta_mesa')
-                this.vista.qry.incl.push('venta_mesa1')
-                this.vista.qry.iccl = {
-                    venta_mesa1: {
-                        incl: ['salon1'],
-                    },
-                }
+            this.vista.qry.incl.push('venta_mesa1')
+            this.vista.qry.iccl = {
+                venta_mesa1: {
+                    incl: ['salon1'],
+                },
             }
         },
-        async loadPedidos() {
+        async loadPedidos(silent = false) {
             this.setQuery()
 
-            this.useAuth.setLoading(true, 'Cargando...')
+            if (!silent) this.useAuth.setLoading(true, 'Cargando...')
             const res = await get(`${urls.transacciones}?qry=${JSON.stringify(this.vista.qry)}`)
-            this.useAuth.loading = { show: false }
+            if (!silent) this.useAuth.loading = { show: false }
             this.vista.loaded = true
 
             if (res.code != 0) return
@@ -477,6 +492,8 @@ export default {
         async loadSalones() {
             this.setQuerySalones()
 
+            const salonActual = this.vista.salon
+
             this.useAuth.setLoading(true, 'Cargando...')
             const res = await get(`${urls.salones}?qry=${JSON.stringify(this.vista.qry1)}`)
             this.useAuth.setLoading(false)
@@ -486,12 +503,17 @@ export default {
 
             this.vista.salones = res.data
             if (this.vista.salones.length > 0) {
-                this.vista.salon = this.vista.salones[0].id
+                const salonExiste = this.vista.salones.some((a) => a.id == salonActual)
+                this.vista.salon = salonExiste ? salonActual : this.vista.salones[0].id
+            } else {
+                this.vista.salon = null
             }
 
             await this.loadPedidos()
         },
         setMesasPedidos() {
+            if (!this.vista.salones) return
+
             if (!this.pedidosFiltered.length) {
                 for (const salon of this.vista.salones) {
                     for (const mesa of salon.mesas) {
@@ -501,10 +523,16 @@ export default {
                 return
             }
 
-            // Crear un mapa (idMesa -> pedido)
-            const pedidosMesaMap = Object.fromEntries(
-                this.pedidosFiltered.map((p) => [p.venta_mesa, p]),
-            )
+            // Crear un mapa (idMesa -> pedido). Si hubiera duplicados, conservar el más reciente.
+            const pedidosMesaMap = {}
+            for (const p of this.pedidosFiltered) {
+                if (!p.venta_mesa) continue
+
+                const actual = pedidosMesaMap[p.venta_mesa]
+                if (!actual || this.dayjs(p.createdAt).isAfter(this.dayjs(actual.createdAt))) {
+                    pedidosMesaMap[p.venta_mesa] = p
+                }
+            }
 
             // Asignar el pedido correspondiente o null
             for (const salon of this.vista.salones) {
@@ -578,6 +606,7 @@ export default {
 
         selTipoPedido(key) {
             this.vista.venta_canal = key
+            if (key == 1) this.setMesasPedidos()
         },
 
         async nuevo(datosMesa) {
@@ -747,7 +776,6 @@ export default {
             if (res.code != 0) return
 
             if (pedido) this.imprimirComandaEstado(pedido, 'ELIMINADO')
-            this.useAuth.socket.emit('vPedidos:eliminar', item)
         },
         anular(item) {
             const send = {
@@ -768,8 +796,6 @@ export default {
         async anulado(item) {
             const pedido = await this.loadPedidoForPrint(item)
             if (pedido) this.imprimirComandaEstado(pedido, 'ANULADO')
-
-            this.useAuth.socket.emit('vPedidos:anular', item)
         },
         async reimprimirComanda(item) {
             const res = await this.loadPedido(item)
@@ -908,8 +934,6 @@ export default {
             this.useAuth.setLoading(false)
 
             if (res.code != 0) return
-
-            this.useAuth.socket.emit('vPedidos:entregar', res.data)
         },
         async entregarBulk() {
             const ids = this.vista.pedidos.filter((a) => a.selected).map((b) => b.id)
@@ -929,11 +953,20 @@ export default {
 
             if (res.code != 0) return
 
-            this.useAuth.socket.emit('vPedidos:entregarBulk', ids)
             this.$refs['jdtable'].toogleSelectItems()
         },
 
         async abrirComandaMesa(mesa) {
+            if (!mesa.pedido) {
+                // Confirmar contra el servidor que la mesa sigue libre antes de abrir una comanda
+                await this.loadPedidos(true)
+
+                if (mesa.pedido) {
+                    jmsg('warning', 'La mesa ya tiene un pedido abierto')
+                    return
+                }
+            }
+
             if (mesa.pedido) {
                 // this.editar(mesa.pedido)
             } else {
@@ -973,8 +1006,6 @@ export default {
             this.useAuth.setLoading(false)
 
             if (res.code != 0) return
-
-            this.useAuth.socket.emit('mMesasUnir:unir')
         },
 
         // --- OPTIONS DEL GRID DE MESAS --- //

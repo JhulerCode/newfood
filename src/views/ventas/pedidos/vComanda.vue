@@ -350,6 +350,7 @@ export default {
         urls: urls,
 
         vista: {},
+        guardando: false,
 
         columns: [
             { id: 'articulo', width: '13rem', title: 'Producto', slot: 'cNombre', show: true },
@@ -751,38 +752,49 @@ export default {
         //     console.log(this.vista.pedido)
         // },
         async crear(print) {
+            if (this.guardando) return
             if (this.checkDatos()) return
             this.shapeDatos()
 
+            this.guardando = true
             this.useAuth.setLoading(true, 'Cargando...')
-            const res = await post(urls.transacciones, this.vista.pedido)
-            this.useAuth.setLoading(false)
 
-            if (res.code != 0) return
+            try {
+                const res = await post(urls.transacciones, this.vista.pedido)
 
-            this.useAuth.socket.emit('vComanda:crear', res.data)
+                if (res.code != 0) return
 
-            if (print == true) this.imprimir(res.data)
+                if (print == true) this.imprimir(res.data)
 
-            this.useVistas.closePestana('vComanda', 'vPedidos')
+                this.useVistas.closePestana('vComanda', 'vPedidos')
+            } finally {
+                this.useAuth.setLoading(false)
+                this.guardando = false
+            }
         },
         async modificar(print) {
+            if (this.guardando) return
             if (this.checkDatos()) return
             this.shapeDatos()
 
+            this.guardando = true
             this.useAuth.setLoading(true, 'Cargando...')
-            const res = await patch(urls.transacciones, this.vista.pedido)
-            this.useAuth.setLoading(false)
 
-            if (res.code != 0) return
+            try {
+                const res = await patch(urls.transacciones, this.vista.pedido)
 
-            this.useAuth.socket.emit('vComanda:editar', res.data)
+                if (res.code != 0) return
 
-            if (print == true) this.imprimir(res.data)
+                if (print == true) this.imprimir(res.data)
 
-            this.useVistas.closePestana('vComanda', 'vPedidos')
+                this.useVistas.closePestana('vComanda', 'vPedidos')
+            } finally {
+                this.useAuth.setLoading(false)
+                this.guardando = false
+            }
         },
         async addProductos(print) {
+            if (this.guardando) return
             if (this.checkDatos()) return
             this.vista.pedido.monto = this.vista.mtoImpVenta
             const transaccion_items = this.vista.pedido.transaccion_items.map((item) => ({
@@ -790,17 +802,24 @@ export default {
                 articulo1: { ...item.articulo1 },
             }))
 
+            this.guardando = true
             this.useAuth.setLoading(true, 'Cargando...')
-            const res = await patch(`${urls.transacciones}/add-productos`, this.vista.pedido)
-            this.useAuth.setLoading(false)
 
-            if (res.code != 0) return
+            try {
+                const res = await patch(
+                    `${urls.transacciones}/add-productos`,
+                    this.vista.pedido,
+                )
 
-            this.useAuth.socket.emit('vComanda:addProductos', res.data)
+                if (res.code != 0) return
 
-            if (print == true) this.imprimir(res.data, transaccion_items)
+                if (print == true) this.imprimir(res.data, transaccion_items)
 
-            this.useVistas.closePestana('vComanda', 'vPedidos')
+                this.useVistas.closePestana('vComanda', 'vPedidos')
+            } finally {
+                this.useAuth.setLoading(false)
+                this.guardando = false
+            }
         },
         async imprimir(data, transaccion_items) {
             const res = await this.loadPedido(data)

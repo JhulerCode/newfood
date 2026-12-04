@@ -305,7 +305,6 @@ export default {
 
             this.calcularTotales()
             this.modal.pedido.monto = res.data.monto
-            this.useAuth.socket.emit('mPedidoDetalles:modificar', res.data)
         },
         async imprimirProductoEliminado(item) {
             const qry = {
@@ -509,7 +508,6 @@ export default {
 
             if (res.code != 0) return
 
-            this.useAuth.socket.emit('mPedidoDetalles:modificar', res.data)
             this.useModals.show.mPedidoDetalles = false
         },
 

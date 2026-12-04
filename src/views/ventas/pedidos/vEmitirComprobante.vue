@@ -1202,8 +1202,6 @@ export default {
 
             if (options.print == true) await this.imprimir(res.data)
 
-            this.useAuth.socket.emit('vEmitirComprobante:grabar', res.data_transaccion)
-
             if (options.whatsapp == true) {
                 this.useModals.setModal(
                     'mComprobanteWhatsapp',

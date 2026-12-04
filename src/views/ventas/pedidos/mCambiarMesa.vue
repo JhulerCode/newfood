@@ -78,8 +78,6 @@ export default {
 
             if (res.code != 0) return
 
-            this.useAuth.socket.emit('mCambiarMesa:cambiar', res.data)
-
             this.useModals.show.mCambiarMesa = false
         },
     },

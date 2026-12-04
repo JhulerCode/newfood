@@ -151,8 +151,6 @@ export default {
 
             if (res.code != 0) return
 
-            this.useAuth.socket.emit('mMesasUnir:unir')
-
             this.useModals.show.mMesasUnir = false
         },
     },
