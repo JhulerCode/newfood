@@ -75,6 +75,7 @@
     <mImportarComboComponentes v-if="useModals.show.mImportarComboComponentes" />
     <mCombo v-if="useModals.show.mCombo" />
     <mArticuloPreciosSemana v-if="useModals.show.mArticuloPreciosSemana" />
+    <mVariantPreciosCanal v-if="useModals.show.mVariantPreciosCanal" />
     <mRelacionadoSucursales v-if="useModals.show.mRelacionadoSucursales" />
 
     <mConfigCols v-if="useModals.show.mConfigCols" />
@@ -88,6 +89,7 @@ import { JdTable, JdButton, mConfigCols, mConfigFiltros, mEditar } from '@jhuler
 import mImportarArticulos from '@/views/ajustes/insumos/mImportarArticulos.vue'
 import mCombo from '@/views/ajustes/combos/mCombo.vue'
 import mArticuloPreciosSemana from '@/views/ajustes/productos/mArticuloPreciosSemana.vue'
+import mVariantPreciosCanal from '@/views/ajustes/productos/mVariantPreciosCanal.vue'
 import mImportarComboComponentes from '@/views/ajustes/combos/mImportarComboComponentes.vue'
 import mRelacionadoSucursales from '@/views/ajustes/comprobante_tipos/mRelacionadoSucursales.vue'
 
@@ -112,6 +114,7 @@ export default {
         mImportarComboComponentes,
         mCombo,
         mArticuloPreciosSemana,
+        mVariantPreciosCanal,
         mRelacionadoSucursales,
     },
     data: () => ({
@@ -243,9 +246,9 @@ export default {
                 permiso: 'vProductos:clonar',
             },
             {
-                label: 'Precios por día',
+                label: 'Precios por canal',
                 icon: 'fa-solid fa-tags',
-                action: 'openPreciosSemana',
+                action: 'openPreciosCanal',
                 permiso: 'vProductos:editar',
             },
             {
@@ -586,6 +589,21 @@ export default {
             if (res.code != 0) return
 
             this.useModals.setModal('mArticuloPreciosSemana', 'Precios por día', null, res.data)
+        },
+        openPreciosCanal(item) {
+            const variant = {
+                id: item.id,
+                articulo: item.id,
+                nombre: null,
+                price: item.precio_venta,
+            }
+
+            this.useModals.setModal(
+                'mVariantPreciosCanal',
+                `Precios por canal - ${item.nombre}`,
+                2,
+                { variant, articulo: item },
+            )
         },
         editarSucursales(item) {
             const send = {

@@ -178,9 +178,9 @@
                                 "
                                 :small="true"
                                 tipo="2"
-                                icon="fa-solid fa-calendar-days"
-                                title="Precios por día"
-                                @click="openVariantWeeklyPrices(variant)"
+                                icon="fa-solid fa-tags"
+                                title="Precios por canal"
+                                @click="openVariantChannelPrices(variant)"
                             />
 
                             <JdButton
@@ -220,6 +220,7 @@
     />
     <mArticuloReceta v-if="useModals.show.mArticuloReceta" />
     <mVariantPreciosSemana v-if="useModals.show.mVariantPreciosSemana" />
+    <mVariantPreciosCanal v-if="useModals.show.mVariantPreciosCanal" />
 </template>
 
 <script>
@@ -228,6 +229,7 @@ import { JdModal, JdInput, JdSelect, JdSwitch, JdInputFile, JdButton } from '@jh
 import mArticuloCategoria from '@/views/ajustes/categorias/mArticuloCategoria.vue'
 import mArticuloReceta from '@/views/ajustes/productos/mArticuloReceta.vue'
 import mVariantPreciosSemana from '@/views/ajustes/productos/mVariantPreciosSemana.vue'
+import mVariantPreciosCanal from '@/views/ajustes/productos/mVariantPreciosCanal.vue'
 
 import { useAuth } from '@/pinia/auth'
 import { useModals } from '@/pinia/modals'
@@ -248,6 +250,7 @@ export default {
         mArticuloCategoria,
         mArticuloReceta,
         mVariantPreciosSemana,
+        mVariantPreciosCanal,
     },
     data: () => ({
         useAuth: useAuth(),
@@ -445,6 +448,20 @@ export default {
             this.useModals.setModal(
                 'mVariantPreciosSemana',
                 `Precios por día - ${name}`,
+                2,
+                { variant, articulo: this.articulo },
+            )
+        },
+        openVariantChannelPrices(variant) {
+            if (!this.isPersistedVariant(variant)) return
+
+            const name = variant.nombre
+                ? `${this.articulo.nombre} ${variant.nombre}`
+                : this.articulo.nombre
+
+            this.useModals.setModal(
+                'mVariantPreciosCanal',
+                `Precios por canal - ${name}`,
                 2,
                 { variant, articulo: this.articulo },
             )

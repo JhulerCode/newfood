@@ -205,6 +205,7 @@ import { useVistas } from '@/pinia/vistas'
 import { urls, get } from '@/utils/crud'
 import { jmsg, jqst } from '@/utils/swal'
 import { getItemFromArray, redondear, incompleteData, genId } from '@/utils/mine'
+import { precioVenta } from '@/utils/precios'
 import dayjs from 'dayjs'
 
 export default {
@@ -289,7 +290,12 @@ export default {
             await this.loadCategorias()
             this.vista.categoria = 'TODOS'
         }
-        if (this.vista.articulosLoaded != true) await this.loadArticulos()
+        if (
+            this.vista.articulosLoaded != true ||
+            this.vista.articulosCanal != this.vista.pedido.venta_canal
+        ) {
+            await this.loadArticulos()
+        }
     },
     mounted() {
         window.addEventListener('resize', this.handleResize)
@@ -331,7 +337,11 @@ export default {
             })
         },
         async loadArticulos() {
-            const qry = { tipo: '2', limit: 2000 }
+            const qry = {
+                tipo: '2',
+                limit: 2000,
+                canal: this.vista.pedido?.venta_canal || 4,
+            }
 
             this.vista.articulosLoaded = false
             this.useAuth.setLoading(true, 'Cargando...')
@@ -342,6 +352,7 @@ export default {
             if (res.code != 0) return
 
             this.vista.articulosLoaded = true
+            this.vista.articulosCanal = this.vista.pedido?.venta_canal || 4
             this.vista.articulos = res.data
         },
         async loadSocios(txtBuscar) {
@@ -404,20 +415,7 @@ export default {
             this.focusCodigoBarra()
         },
         showPrecio(item) {
-            const numeroDiaSemana = dayjs().day()
-            const promocion_hoy = (item.precios_semana || []).find(
-                (a) => a.id == numeroDiaSemana,
-            )
-
-            if (
-                promocion_hoy?.pu !== null &&
-                promocion_hoy?.pu !== undefined &&
-                promocion_hoy?.pu !== ''
-            ) {
-                return promocion_hoy.pu
-            }
-
-            return item.precio_venta
+            return precioVenta(item)
         },
         getSucursalArticulo(item) {
             if (Array.isArray(item.sucursal_articulos)) return item.sucursal_articulos[0] || {}
@@ -449,7 +447,12 @@ export default {
                 return
             }
 
-            const qry = { tipo: '2', barcode: codigo, limit: 1 }
+            const qry = {
+                tipo: '2',
+                barcode: codigo,
+                limit: 1,
+                canal: this.vista.pedido?.venta_canal || 4,
+            }
 
             this.buscandoCodigoBarra = true
             const res = await get(`${urls.articulos}/variants?qry=${JSON.stringify(qry)}`)

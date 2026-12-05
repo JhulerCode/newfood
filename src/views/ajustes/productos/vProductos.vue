@@ -71,6 +71,9 @@
         v-if="useModals.show.mArticuloReceta && !useModals.show.mArticulo"
     />
     <mArticuloPreciosSemana v-if="useModals.show.mArticuloPreciosSemana" />
+    <mVariantPreciosCanal
+        v-if="useModals.show.mVariantPreciosCanal && !useModals.show.mArticulo"
+    />
     <mRelacionadoSucursales v-if="useModals.show.mRelacionadoSucursales" />
 
     <mConfigCols v-if="useModals.show.mConfigCols" />
@@ -85,6 +88,7 @@ import mImportarArticulos from '@/views/ajustes/insumos/mImportarArticulos.vue'
 import mArticulo from '@/views/ajustes/insumos/mArticulo.vue'
 import mArticuloReceta from '@/views/ajustes/productos/mArticuloReceta.vue'
 import mArticuloPreciosSemana from '@/views/ajustes/productos/mArticuloPreciosSemana.vue'
+import mVariantPreciosCanal from '@/views/ajustes/productos/mVariantPreciosCanal.vue'
 import mRelacionadoSucursales from '@/views/ajustes/comprobante_tipos/mRelacionadoSucursales.vue'
 
 import { useAuth } from '@/pinia/auth'
@@ -108,6 +112,7 @@ export default {
         mArticulo,
         mArticuloReceta,
         mArticuloPreciosSemana,
+        mVariantPreciosCanal,
         mRelacionadoSucursales,
     },
     data: () => ({
@@ -298,9 +303,9 @@ export default {
                 ocultar: { has_receta: false, has_variants: true },
             },
             {
-                label: 'Precios por día',
+                label: 'Precios por canal',
                 icon: 'fa-solid fa-tags',
-                action: 'openPreciosSemana',
+                action: 'openPreciosCanal',
                 permiso: 'vProductos:editar',
                 ocultar: { has_variants: true },
             },
@@ -586,6 +591,21 @@ export default {
             if (res.code != 0) return
 
             this.useModals.setModal('mArticuloPreciosSemana', 'Precios por día', null, res.data)
+        },
+        openPreciosCanal(item) {
+            const variant = {
+                id: item.id,
+                articulo: item.id,
+                nombre: null,
+                price: item.precio_venta,
+            }
+
+            this.useModals.setModal(
+                'mVariantPreciosCanal',
+                `Precios por canal - ${item.nombre}`,
+                2,
+                { variant, articulo: item },
+            )
         },
         editarSucursales(item) {
             const send = {
